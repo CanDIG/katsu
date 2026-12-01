@@ -592,32 +592,35 @@ class AllSynthTreatmentFactory(TreatmentFactory):
 
 
 class SynthSystemicTherapyFactory(SystemicTherapyFactory):
-    days_per_cycle_missing_reason = None
-    days_per_cycle = factory.Faker("random_int", min=1, max=30)
-    number_of_cycles_missing_reason = None
-    number_of_cycles = factory.Faker("random_int", min=1, max=10)
+    days_per_cycle = None
+    days_per_cycle_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
+    number_of_cycles = None
+    number_of_cycles_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
+    prescribed_cumulative_drug_dose = None
+    prescribed_cumulative_drug_dose_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
+    actual_cumulative_drug_dose = None
+    actual_cumulative_drug_dose_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
+
     drug_name = None
     drug_reference_database = None
     drug_reference_identifier = None
     drug_dose_units = factory.Faker("random_element", elements=SYNTH_VAL.DOSAGE_UNITS)
-    prescribed_cumulative_drug_dose_missing_reason = None
-    prescribed_cumulative_drug_dose = factory.Faker(
-            "pyfloat",
-            left_digits=2,
-            right_digits=1,
-            positive=True,
-            min_value=20,
-            max_value=50,
-        )
-    actual_cumulative_drug_dose_missing_reason = None
-    actual_cumulative_drug_dose = factory.Faker(
-            "pyfloat",
-            left_digits=2,
-            right_digits=1,
-            positive=True,
-            min_value=51,
-            max_value=100,
-        )
+
+    @factory.post_generation
+    def set_levels(self, create, extracted, **kwargs):
+        # set the levels for 90% of the generated fields
+        if random.randint(1,10) > 1:
+            self.days_per_cycle_missing_reason = None
+            self.days_per_cycle = random.randint(1,30)
+        if random.randint(1,10) > 1:
+            self.number_of_cycles_missing_reason = None
+            self.number_of_cycles = random.randint(1,10)
+        if random.randint(1,10) > 1:
+            self.prescribed_cumulative_drug_dose_missing_reason = None
+            self.prescribed_cumulative_drug_dose = round(random.uniform(20,50), 2)
+        if random.randint(1,10) > 1:
+            self.actual_cumulative_drug_dose_missing_reason = None
+            self.actual_cumulative_drug_dose = round(random.uniform(51,100), 2)
 
     @factory.post_generation
     def add_dates(self, create, extracted, **kwargs):
@@ -743,6 +746,17 @@ class AllSynthSystemicTherapyFactory(SynthSystemicTherapyFactory):
     )
 
     @factory.post_generation
+    def set_levels(self, create, extracted, **kwargs):
+        self.days_per_cycle_missing_reason = None
+        self.days_per_cycle = random.randint(1,30)
+        self.number_of_cycles_missing_reason = None
+        self.number_of_cycles = random.randint(1,10)
+        self.prescribed_cumulative_drug_dose_missing_reason = None
+        self.prescribed_cumulative_drug_dose = round(random.uniform(20,50), 2)
+        self.actual_cumulative_drug_dose_missing_reason = None
+        self.actual_cumulative_drug_dose = round(random.uniform(51,100), 2)
+
+    @factory.post_generation
     def add_drug_info(self, create, extracted, **kwargs):
         if not self.systemic_therapy_type:
             self.systemic_therapy_type = random.choice(PERM_VAL.SYSTEMIC_THERAPY_TYPE)
@@ -837,16 +851,26 @@ class AllSynthSystemicTherapyFactory(SynthSystemicTherapyFactory):
 
 
 class SynthRadiopharmaceuticalTherapyFactory(RadiopharmaceuticalTherapyFactory):
-    cumulative_drug_dose_missing_reason = None
-    cumulative_drug_dose = factory.Faker(
-            "pyfloat", left_digits=3, right_digits=1, positive=True, min_value=1, max_value=500
-        )
-    mass_value_missing_reason = None
-    mass_value = factory.Faker(
-            "pyfloat", left_digits=2, right_digits=1, positive=True, min_value=1, max_value=100
-        )
-    number_of_cycles_missing_reason = None
-    number_of_cycles = factory.Faker("random_int", min=1, max=10)
+    cumulative_drug_dose = None
+    cumulative_drug_dose_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
+    mass_value = None
+    mass_value_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
+    number_of_cycles = None
+    number_of_cycles_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
+
+
+    @factory.post_generation
+    def set_levels(self, create, extracted, **kwargs):
+        # set the levels for 90% of the generated fields
+        if random.randint(1,10) > 1:
+            self.cumulative_drug_dose_missing_reason = None
+            self.cumulative_drug_dose = round(random.uniform(1,500), 1)
+        if random.randint(1,10) > 1:
+            self.mass_value_missing_reason = None
+            self.mass_value = round(random.uniform(1,100), 1)
+        if random.randint(1,10) > 1:
+            self.number_of_cycles_missing_reason = None
+            self.number_of_cycles = random.randint(1,10)
 
 
 class NullSynthRadiopharmaceuticalTherapyFactory(RadiopharmaceuticalTherapyFactory):
@@ -894,12 +918,23 @@ class SynthRadiationFactory(RadiationFactory):
         "random_element", elements=SYNTH_VAL.RADIATION_ANATOMICAL_SITE
     )
 
-    radiation_therapy_fractions_missing_reason = None
-    radiation_therapy_fractions = factory.Faker("random_int", min=1, max=30)
-    radiation_therapy_dosage_missing_reason = None
-    radiation_therapy_dosage = factory.Faker("random_int", min=1, max=100)
+    radiation_therapy_fractions = None
+    radiation_therapy_fractions_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
+    radiation_therapy_dosage = None
+    radiation_therapy_dosage_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
     radiation_boost = "No"
     reference_radiation_treatment_id = None
+
+
+    @factory.post_generation
+    def set_levels(self, create, extracted, **kwargs):
+        # set the levels for 90% of the generated fields
+        if random.randint(1,10) > 1:
+            self.radiation_therapy_fractions_missing_reason = None
+            self.radiation_therapy_fractions = random.randint(1,30)
+        if random.randint(1,10) > 1:
+            self.radiation_therapy_dosage_missing_reason = None
+            self.radiation_therapy_dosage = random.randint(1,100)
 
 
 class NullSynthRadiationFactory(RadiationFactory):
@@ -931,12 +966,12 @@ class SynthSurgeryFactory(SurgeryFactory):
     surgery_location = factory.Faker(
         "random_element", elements=SYNTH_VAL.SURGERY_LOCATION
     )
-    tumour_length_missing_reason = None
-    tumour_length = factory.Faker("random_int", min=1, max=10)
-    tumour_width_missing_reason = None
-    tumour_width = factory.Faker("random_int", min=1, max=10)
-    greatest_dimension_tumour_missing_reason = None
-    greatest_dimension_tumour = factory.Faker("random_int", min=1, max=10)
+    tumour_length = None
+    tumour_length_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
+    tumour_width = None
+    tumour_width_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
+    greatest_dimension_tumour = None
+    greatest_dimension_tumour_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
     tumour_focality = factory.Faker(
         "random_element", elements=SYNTH_VAL.TUMOUR_FOCALITY
     )
@@ -946,6 +981,20 @@ class SynthSurgeryFactory(SurgeryFactory):
     margins_status = factory.Faker(
         "random_element", elements=SYNTH_VAL.MARGINS_STATUS
     )
+
+
+    @factory.post_generation
+    def set_levels(self, create, extracted, **kwargs):
+        # set the levels for 90% of the generated fields
+        if random.randint(1,10) > 1:
+            self.tumour_length_missing_reason = None
+            self.tumour_length = random.randint(1,10)
+        if random.randint(1,10) > 1:
+            self.tumour_width_missing_reason = None
+            self.tumour_width = random.randint(1,10)
+        if random.randint(1,10) > 1:
+            self.greatest_dimension_tumour_missing_reason = None
+            self.greatest_dimension_tumour = random.randint(1,10)
 
     @factory.post_generation
     def add_surgery_type(self, create, extracted, **kwargs):
@@ -1033,34 +1082,16 @@ class SynthBiomarkerFactory(BiomarkerFactory):
     pr_status = factory.Faker("random_element", elements=SYNTH_VAL.ER_PR_HPV_STATUS)
     her2_ihc_status = factory.Faker("random_element", elements=SYNTH_VAL.HER2_STATUS)
     her2_ish_status = factory.Faker("random_element", elements=SYNTH_VAL.HER2_STATUS)
-    if random.randint(1,10) == 1:
-        # 10% missing reason
-        psa_level_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
-        psa_level = None
-    else:
-        psa_level_missing_reason = None
-        psa_level = factory.Faker("pyfloat", min_value=0, max_value=100)
-    if random.randint(1,10) == 1:
-        # 10% missing reason
-        ca125_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
-        ca125 = None
-    else:
-        ca125_missing_reason = None
-        ca125 = factory.Faker("pyfloat", min_value=0, max_value=100)
-    if random.randint(1,10) == 1:
-        # 10% missing reason
-        cea_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
-        cea = None
-    else:
-        cea_missing_reason = None
-        cea = factory.Faker("pyfloat", min_value=0, max_value=100)
-    if random.randint(1,10) == 1:
-        # 10% missing reason
-        ca19_9_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
-        ca19_9 = None
-    else:
-        ca19_9_missing_reason = None
-        ca19_9 = factory.Faker("pyfloat", min_value=0, max_value=100)
+
+    psa_level = None
+    psa_level_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
+    ca125 = None
+    ca125_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
+    cea = None
+    cea_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
+    ca19_9 = None
+    ca19_9_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
+
     null_hpv_strain = factory.LazyFunction(lambda: random.random() < 0.15)
     hpv_strain = factory.Maybe(
         "null_hpv_strain",
@@ -1095,6 +1126,23 @@ class SynthBiomarkerFactory(BiomarkerFactory):
         factory.SelfAttribute("followup_uuid.submitter_follow_up_id"),
         None,
     )
+
+    @factory.post_generation
+    def set_levels(self, create, extracted, **kwargs):
+        # set the levels for 90% of the generated fields
+        if random.randint(1,10) > 1:
+            self.psa_level_missing_reason = None
+            self.psa_level = round(random.random() * 100, 2)
+        if random.randint(1,10) > 1:
+            self.ca125_missing_reason = None
+            self.ca125 = round(random.random() * 100, 2)
+        if random.randint(1,10) > 1:
+            self.cea_missing_reason = None
+            self.cea = round(random.random() * 100, 2)
+        if random.randint(1,10) > 1 :
+            self.ca19_9 = round(random.random() * 100, 2)
+            self.ca19_9_missing_reason = None
+
 
     @factory.post_generation
     def set_date(self, create, extracted, **kwargs):
@@ -1278,11 +1326,9 @@ class SynthComorbidityFactory(ComorbidityFactory):
     comorbidity_type_code = factory.Faker(
         "random_element", elements=SYNTH_VAL.ALL_CODES
     )
-    if random.randint(1,10) == 1:
-        # 10% missing reason
-        age_at_comorbidity_diagnosis_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
-    else:
-        age_at_comorbidity_diagnosis_missing_reason = None
+    age_at_comorbidity_diagnosis = None
+    age_at_comorbidity_diagnosis_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
+
 
     @factory.post_generation
     def set_priors(self, create, extracted, **kwargs):
@@ -1294,6 +1340,11 @@ class SynthComorbidityFactory(ComorbidityFactory):
             "Immunotherapy",
             "Radiation",
         ]
+
+        # 90% are not missing_reason
+        if random.randint(1,10) > 1:
+            self.age_at_comorbidity_diagnosis_missing_reason = None
+
         if donor.date_of_birth:
             age_at_diagnosis = math.floor(donor.date_of_birth["month_interval"] / -12)
         if comorbidity.comorbidity_type_code in SYNTH_VAL.CANCER_CODES:
@@ -1312,7 +1363,7 @@ class SynthComorbidityFactory(ComorbidityFactory):
         elif comorbidity.comorbidity_type_code:
             comorbidity.comorbidity_treatment_status = random.choice(PERM_VAL.UBOOLEAN)
             if donor.date_of_birth:
-                if comorbidity.age_at_comorbidity_diagnosis_missing_reason is not None:
+                if comorbidity.age_at_comorbidity_diagnosis_missing_reason is None:
                     comorbidity.age_at_comorbidity_diagnosis = random.randint(
                         10, age_at_diagnosis
                     )
@@ -1554,6 +1605,7 @@ class SynthExposureFactory(ExposureFactory):
     )
     tobacco_type = None
     pack_years_smoked = None
+    pack_years_smoked_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
 
     @factory.post_generation
     def set_smoking_information(self, create, extracted, **kwargs):
@@ -1574,13 +1626,16 @@ class SynthExposureFactory(ExposureFactory):
                 ):
                     self.pack_years_smoked = None
                 else:
-                    if random.randint(1,10) == 1:
-                        # 10% missing reason
-                        self.pack_years_smoked_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
-                        self.pack_years_smoked = None
-                    else:
+                    # 90% not missing_reason
+                    if random.randint(1,10) > 1:
                         self.pack_years_smoked_missing_reason = None
                         self.pack_years_smoked = random.randint(5, 70)
+            else:
+                self.pack_years_smoked = None
+                self.pack_years_smoked_missing_reason = None
+        else:
+            self.pack_years_smoked = None
+            self.pack_years_smoked_missing_reason = None
 
 
 class AllSynthExposureFactory(SynthExposureFactory):
