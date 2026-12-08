@@ -5,6 +5,7 @@ import math
 import factory
 
 import chord_metadata_service.mohpackets.permissible_values as PERM_VAL
+
 from chord_metadata_service.mohpackets.models import (
     Biomarker,
     Comorbidity,
@@ -86,7 +87,7 @@ class ProgramFactory(factory.django.DjangoModelFactory):
 class DonorFactory(factory.django.DjangoModelFactory):
     class Meta:
         model = Donor
-        exclude = ("is_deceased_bool", "date_of_death_is_null")
+        exclude = ("is_deceased_bool", "fill_dob", "date_of_death_is_null")
 
     # default values
     submitter_donor_id = factory.Sequence(lambda n: "DONOR_%d" % n)
@@ -104,24 +105,22 @@ class DonorFactory(factory.django.DjangoModelFactory):
             "random_element", elements=["Yes", "No", "Not available"]
         ),
     )
-    date_of_death_is_estimated = factory.Maybe(
-        "is_deceased_bool",
-        yes_declaration=factory.Faker("random_element", elements=["Yes", "No"]),
-        no_declaration="Not applicable",
-    )
-    date_resolution = "day"
 
-    cause_of_death = factory.Maybe(
-        "is_deceased_bool",
-        yes_declaration=factory.Faker(
-            "random_element", elements=PERM_VAL.CAUSE_OF_DEATH
+    fill_dob = factory.Faker("pybool", truth_probability=80)
+    date_of_birth = factory.Maybe(
+        "fill_dob",
+        yes_declaration=factory.LazyFunction(
+            lambda: {
+                "day_interval": random.randint(-21900, -12775),
+            }
         ),
         no_declaration=None,
     )
-    date_of_birth = factory.LazyFunction(
-        lambda: {"day_interval": random.randint(-21900, -18220)}
+    date_of_birth_missing_reason = factory.Maybe(
+        "fill_dob",
+        yes_declaration=None,
+        no_declaration=factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
     )
-    date_of_birth_missing_reason = None
 
     date_of_death = factory.Maybe(
         "is_deceased_bool",
@@ -133,6 +132,20 @@ class DonorFactory(factory.django.DjangoModelFactory):
         "date_of_death_is_null",
         yes_declaration=factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON),
         no_declaration=None,
+    )
+    date_of_death_is_estimated = factory.Maybe(
+        "is_deceased_bool",
+        yes_declaration=factory.Faker("random_element", elements=PERM_VAL.UBOOLEAN),
+        no_declaration=None,
+    )
+    date_resolution = "day"
+
+    cause_of_death = factory.Maybe(
+        "is_deceased_bool",
+        yes_declaration=factory.Faker(
+            "random_element", elements=PERM_VAL.CAUSE_OF_DEATH
+        ),
+        no_declaration="Not applicable",
     )
 
     # set foreign key
@@ -173,8 +186,8 @@ class PrimaryDiagnosisFactory(factory.django.DjangoModelFactory):
 
     # Default values
     submitter_primary_diagnosis_id = factory.Sequence(lambda n: "DIAG_%d" % n)
-    date_of_diagnosis = {"month_interval": 0, "day_interval": 0}
-    date_of_diagnosis_missing_reason = None
+    date_of_diagnosis = None
+    date_of_diagnosis_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
     cancer_type_code = "Currently incomplete"
     basis_of_diagnosis = factory.Faker(
         "random_element", elements=PERM_VAL.BASIS_OF_DIAGNOSIS
@@ -217,6 +230,15 @@ class PrimaryDiagnosisFactory(factory.django.DjangoModelFactory):
     donor_uuid = factory.SubFactory(DonorFactory)
 
 
+    @factory.post_generation
+    def set_date(self, create, extracted, **kwargs):
+        if random.random() < 0.15:
+            self.date_of_diagnosis = None
+        else:
+            self.date_of_diagnosis = {"month_interval": 0, "day_interval": 0}
+            self.date_of_diagnosis_missing_reason = None
+
+
 class SpecimenFactory(factory.django.DjangoModelFactory):
     class Meta:
         model = Specimen
@@ -224,10 +246,8 @@ class SpecimenFactory(factory.django.DjangoModelFactory):
     # default values
     submitter_specimen_id = factory.Sequence(lambda n: "SPECIMEN_%d" % n)
 
-    specimen_collection_date = factory.LazyFunction(
-        lambda: {"day_interval": random.randint(0, 90)}
-    )
-    specimen_collection_date_missing_reason = None
+    specimen_collection_date = None
+    specimen_collection_date_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
     specimen_storage = factory.Faker("random_element", elements=PERM_VAL.STORAGE)
     specimen_processing = factory.Faker(
         "random_element", elements=PERM_VAL.SPECIMEN_PROCESSING
@@ -288,6 +308,18 @@ class SpecimenFactory(factory.django.DjangoModelFactory):
     submitter_treatment_id = None
 
     @factory.post_generation
+    def set_date(self, create, extracted, **kwargs):
+        """85% of the time, set a specimen collection date."""
+        if random.random() < 0.15:
+            self.specimen_collection_date = None
+        else:
+            self.specimen_collection_date = {"day_interval": random.randint(0, 90)}
+            self.specimen_collection_date["month_interval"] = days_to_months(
+                self.specimen_collection_date["day_interval"]
+            )
+            self.specimen_collection_date_missing_reason = None
+
+    @factory.post_generation
     def set_months(self, create, extracted, **kwargs):
         if self.specimen_collection_date:
             self.specimen_collection_date["month_interval"] = days_to_months(
@@ -331,13 +363,8 @@ class TreatmentFactory(factory.django.DjangoModelFactory):
         unique=True,
     )
     is_primary_treatment = factory.Faker("random_element", elements=["Yes", "No"])
-    treatment_start_date = factory.LazyFunction(
-        lambda: {"day_interval": random.randint(5, 180)}
-    )
-    treatment_start_date_missing_reason = None
-
-    treatment_end_date = None
-    treatment_end_date_missing_reason = None
+    treatment_start_date_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
+    treatment_end_date_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
 
     treatment_intent = factory.Faker(
         "random_element", elements=PERM_VAL.TREATMENT_INTENT
@@ -368,18 +395,29 @@ class TreatmentFactory(factory.django.DjangoModelFactory):
 
     @factory.post_generation
     def set_treatment_dates(self, create, extracted, **kwargs):
-        if not self.treatment_start_date:
-            self.treatment_start_date["day_interval"] = random.randint(5, 180)
-        self.treatment_start_date["month_interval"] = days_to_months(
-            self.treatment_start_date["day_interval"]
-        )
-        min_start = self.treatment_start_date["day_interval"] + 3
-        min_end = min_start + 365
-        day_int = random.randint(min_start, min_end)
-        self.treatment_end_date = {
-            "day_interval": day_int,
-            "month_interval": days_to_months(day_int),
-        }
+        if random.random() < 0.15:
+            self.treatment_start_date = None
+        else:
+            day_int = random.randint(5, 180)
+            self.treatment_start_date = {
+                "day_interval": day_int,
+                "month_interval": days_to_months(day_int),
+            }
+            self.treatment_start_date_missing_reason = None
+        if random.random() < 0.15:
+            self.treatment_end_date = None
+        else:
+            if self.treatment_start_date:
+                min_start = self.treatment_start_date["day_interval"] + 30
+            else:
+                min_start = 5
+            min_end = min_start + 365
+            day_int = random.randint(min_start, min_end)
+            self.treatment_end_date = {
+                "day_interval": day_int,
+                "month_interval": days_to_months(day_int),
+            }
+            self.treatment_end_date_missing_reason = None
 
     @factory.post_generation
     def correct_treatment_type(self, create, extracted, **kwargs):
@@ -397,36 +435,26 @@ class SystemicTherapyFactory(factory.django.DjangoModelFactory):
     systemic_therapy_type = factory.Faker(
         "random_element", elements=PERM_VAL.SYSTEMIC_THERAPY_TYPE
     )
-    days_per_cycle = factory.Faker("random_int", min=1, max=30)
-    number_of_cycles = factory.Faker("random_int", min=1, max=10)
+    days_per_cycle = None
+    days_per_cycle_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
+    number_of_cycles = None
+    number_of_cycles_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
     start_date = None
-    start_date_missing_reason = None
+    start_date_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
     end_date = None
-    end_date_missing_reason = None
+    end_date_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
     drug_reference_database = factory.Faker(
         "random_element", elements=PERM_VAL.DRUG_REFERENCE_DB
     )
     drug_name = factory.Faker("pystr", min_chars=10, max_chars=30)
     drug_reference_identifier = factory.Faker("pystr", min_chars=10, max_chars=30)
     drug_dose_units = factory.Faker("random_element", elements=PERM_VAL.DOSAGE_UNITS)
-    prescribed_cumulative_drug_dose = factory.Faker(
-        "pyfloat",
-        left_digits=2,
-        right_digits=1,
-        positive=True,
-        min_value=20,
-        max_value=50,
-    )
-    actual_cumulative_drug_dose = factory.Faker(
-        "pyfloat",
-        left_digits=2,
-        right_digits=1,
-        positive=True,
-        min_value=51,
-        max_value=100,
-    )
+    prescribed_cumulative_drug_dose = None
+    prescribed_cumulative_drug_dose_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
+    actual_cumulative_drug_dose = None
+    actual_cumulative_drug_dose_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
 
-    # set foregin keys
+    # set foreign keys
     program_id = factory.SelfAttribute("treatment_uuid.program_id")
     submitter_donor_id = factory.SelfAttribute("treatment_uuid.submitter_donor_id")
     donor_uuid = factory.SelfAttribute("treatment_uuid.donor_uuid")
@@ -435,64 +463,86 @@ class SystemicTherapyFactory(factory.django.DjangoModelFactory):
     )
     treatment_uuid = factory.SubFactory(TreatmentFactory)
 
+
+    @factory.post_generation
+    def set_levels(self, create, extracted, **kwargs):
+        # set the levels for 90% of the generated fields
+        if random.randint(1,10) > 1:
+            self.days_per_cycle_missing_reason = None
+            self.days_per_cycle = random.randint(1,30)
+        if random.randint(1,10) > 1:
+            self.number_of_cycles_missing_reason = None
+            self.number_of_cycles = random.randint(1,10)
+        if random.randint(1,10) > 1:
+            self.prescribed_cumulative_drug_dose_missing_reason = None
+            self.prescribed_cumulative_drug_dose = round(random.uniform(20,50), 2)
+        if random.randint(1,10) > 1:
+            self.actual_cumulative_drug_dose_missing_reason = None
+            self.actual_cumulative_drug_dose = round(random.uniform(51,100), 2)
+
+
     @factory.post_generation
     def add_dates(self, create, extracted, **kwargs):
-        treatment = self.treatment_uuid
-        if treatment.treatment_start_date and treatment.treatment_end_date:
-            self.start_date = {
-                "day_interval": random.randint(
-                    treatment.treatment_start_date["day_interval"],
+        # for 15%, leave as is (that is, no start date)
+        if random.random() < 0.15:
+            pass
+        else:
+            treatment = self.treatment_uuid
+            if treatment.treatment_start_date and treatment.treatment_end_date:
+                self.start_date = {
+                    "day_interval": random.randint(
+                        treatment.treatment_start_date["day_interval"],
+                        treatment.treatment_end_date["day_interval"],
+                    )
+                }
+                self.start_date["month_interval"] = days_to_months(
+                    self.start_date["day_interval"]
+                )
+                self.end_date = {
+                    "day_interval": random.randint(
+                        self.start_date["day_interval"],
+                        treatment.treatment_end_date["day_interval"],
+                    )
+                }
+                self.end_date["month_interval"] = days_to_months(
+                    self.end_date["day_interval"]
+                )
+            elif treatment.treatment_start_date:
+                self.start_date = {
+                    "day_interval": random.randint(
+                        treatment.treatment_start_date["day_interval"],
+                        treatment.treatment_start_date["day_interval"] + 100,
+                    )
+                }
+                self.start_date["month_interval"] = days_to_months(
+                    self.start_date["day_interval"]
+                )
+                self.end_date = {
+                    "day_interval": random.randint(
+                        self.start_date["day_interval"],
+                        self.start_date["day_interval"] + 100,
+                    )
+                }
+                self.end_date["month_interval"] = days_to_months(
+                    self.end_date["day_interval"]
+                )
+            elif treatment.treatment_end_date:
+                day_int = random.randint(
+                    max([0, (treatment.treatment_end_date["day_interval"] - 100)]),
                     treatment.treatment_end_date["day_interval"],
                 )
-            }
-            self.start_date["month_interval"] = days_to_months(
-                self.start_date["day_interval"]
-            )
-            self.end_date = {
-                "day_interval": random.randint(
+                self.start_date = {"day_interval": day_int}
+                self.start_date["month_interval"] = days_to_months(
+                    self.start_date["day_interval"]
+                )
+                day_int = random.randint(
                     self.start_date["day_interval"],
                     treatment.treatment_end_date["day_interval"],
                 )
-            }
-            self.end_date["month_interval"] = days_to_months(
-                self.end_date["day_interval"]
-            )
-        elif treatment.treatment_start_date:
-            self.start_date = {
-                "day_interval": random.randint(
-                    treatment.treatment_start_date["day_interval"],
-                    treatment.treatment_start_date["day_interval"] + 100,
+                self.end_date = {"day_interval": day_int}
+                self.end_date["month_interval"] = days_to_months(
+                    self.end_date["day_interval"]
                 )
-            }
-            self.start_date["month_interval"] = days_to_months(
-                self.start_date["day_interval"]
-            )
-            self.end_date = {
-                "day_interval": random.randint(
-                    self.start_date["day_interval"],
-                    self.start_date["day_interval"] + 100,
-                )
-            }
-            self.end_date["month_interval"] = days_to_months(
-                self.end_date["day_interval"]
-            )
-        elif treatment.treatment_end_date:
-            day_int = random.randint(
-                max([0, (treatment.treatment_end_date["day_interval"] - 100)]),
-                treatment.treatment_end_date["day_interval"],
-            )
-            self.start_date = {"day_interval": day_int}
-            self.start_date["month_interval"] = days_to_months(
-                self.start_date["day_interval"]
-            )
-            day_int = random.randint(
-                self.start_date["day_interval"],
-                treatment.treatment_end_date["day_interval"],
-            )
-            self.end_date = {"day_interval": day_int}
-            self.end_date["month_interval"] = days_to_months(
-                self.end_date["day_interval"]
-            )
 
     @factory.post_generation
     def add_systemic_therapy_treatment_type(self, create, extracted, **kwargs):
@@ -519,31 +569,11 @@ class RadiopharmaceuticalTherapyFactory(factory.django.DjangoModelFactory):
     radionuclide = factory.Faker("random_element", elements=PERM_VAL.RADIONUCLIDE)
     radionuclide_other = None
     start_date = None
-    start_date_missing_reason = None
+    start_date_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
     end_date = None
-    end_date_missing_reason = None
-    cumulative_drug_dose = factory.Faker(
-        "pyfloat",
-        left_digits=3,
-        right_digits=1,
-        positive=True,
-        min_value=1,
-        max_value=500,
-    )
-    cumulative_drug_dose_missing_reason = None
+    end_date_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
     drug_dose_units = factory.Faker("random_element", elements=PERM_VAL.DRUG_DOSE_UNITS)
-    mass_value = factory.Faker(
-        "pyfloat",
-        left_digits=2,
-        right_digits=1,
-        positive=True,
-        min_value=1,
-        max_value=100,
-    )
-    mass_value_missing_reason = None
     mass_unit_ucum = factory.Faker("random_element", elements=PERM_VAL.MASS_UNIT_UCUM)
-    number_of_cycles = factory.Faker("random_int", min=1, max=10)
-    number_of_cycles_missing_reason = None
 
     # set foreign keys
     program_id = factory.SelfAttribute("treatment_uuid.program_id")
@@ -554,64 +584,95 @@ class RadiopharmaceuticalTherapyFactory(factory.django.DjangoModelFactory):
     )
     treatment_uuid = factory.SubFactory(TreatmentFactory)
 
+    cumulative_drug_dose = None
+    cumulative_drug_dose_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
+    mass_value = None
+    mass_value_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
+    number_of_cycles = None
+    number_of_cycles_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
+
+
+    @factory.post_generation
+    def set_levels(self, create, extracted, **kwargs):
+        # set the levels for 90% of the generated fields
+        if random.randint(1,10) > 1:
+            self.cumulative_drug_dose_missing_reason = None
+            self.cumulative_drug_dose = round(random.uniform(1,500), 1)
+        if random.randint(1,10) > 1:
+            self.mass_value_missing_reason = None
+            self.mass_value = round(random.uniform(1,100), 1)
+        if random.randint(1,10) > 1:
+            self.number_of_cycles_missing_reason = None
+            self.number_of_cycles = random.randint(1,10)
+
     @factory.post_generation
     def add_dates(self, create, extracted, **kwargs):
-        treatment = self.treatment_uuid
-        if treatment.treatment_start_date and treatment.treatment_end_date:
-            self.start_date = {
-                "day_interval": random.randint(
-                    treatment.treatment_start_date["day_interval"],
+        if random.randint(1,10) > 1:
+            treatment = self.treatment_uuid
+            if treatment.treatment_start_date and treatment.treatment_end_date:
+                self.start_date_missing_reason = None
+                self.end_date_missing_reason = None
+                self.start_date = {
+                    "day_interval": random.randint(
+                        treatment.treatment_start_date["day_interval"],
+                        treatment.treatment_end_date["day_interval"],
+                    )
+                }
+                self.start_date["month_interval"] = days_to_months(
+                    self.start_date["day_interval"]
+                )
+                self.end_date = {
+                    "day_interval": random.randint(
+                        self.start_date["day_interval"],
+                        treatment.treatment_end_date["day_interval"],
+                    )
+                }
+                self.end_date["month_interval"] = days_to_months(
+                    self.end_date["day_interval"]
+                )
+            elif treatment.treatment_start_date:
+                self.start_date_missing_reason = None
+                self.end_date_missing_reason = None
+                self.start_date = {
+                    "day_interval": random.randint(
+                        treatment.treatment_start_date["day_interval"],
+                        treatment.treatment_start_date["day_interval"] + 100,
+                    )
+                }
+                self.start_date["month_interval"] = days_to_months(
+                    self.start_date["day_interval"]
+                )
+                self.end_date = {
+                    "day_interval": random.randint(
+                        self.start_date["day_interval"],
+                        self.start_date["day_interval"] + 100,
+                    )
+                }
+                self.end_date["month_interval"] = days_to_months(
+                    self.end_date["day_interval"]
+                )
+            elif treatment.treatment_end_date:
+                self.start_date_missing_reason = None
+                self.end_date_missing_reason = None
+                day_int = random.randint(
+                    max([0, (treatment.treatment_end_date["day_interval"] - 100)]),
                     treatment.treatment_end_date["day_interval"],
                 )
-            }
-            self.start_date["month_interval"] = days_to_months(
-                self.start_date["day_interval"]
-            )
-            self.end_date = {
-                "day_interval": random.randint(
+                self.start_date = {"day_interval": day_int}
+                self.start_date["month_interval"] = days_to_months(
+                    self.start_date["day_interval"]
+                )
+                day_int = random.randint(
                     self.start_date["day_interval"],
                     treatment.treatment_end_date["day_interval"],
                 )
-            }
-            self.end_date["month_interval"] = days_to_months(
-                self.end_date["day_interval"]
-            )
-        elif treatment.treatment_start_date:
-            self.start_date = {
-                "day_interval": random.randint(
-                    treatment.treatment_start_date["day_interval"],
-                    treatment.treatment_start_date["day_interval"] + 100,
+                self.end_date = {"day_interval": day_int}
+                self.end_date["month_interval"] = days_to_months(
+                    self.end_date["day_interval"]
                 )
-            }
-            self.start_date["month_interval"] = days_to_months(
-                self.start_date["day_interval"]
-            )
-            self.end_date = {
-                "day_interval": random.randint(
-                    self.start_date["day_interval"],
-                    self.start_date["day_interval"] + 100,
-                )
-            }
-            self.end_date["month_interval"] = days_to_months(
-                self.end_date["day_interval"]
-            )
-        elif treatment.treatment_end_date:
-            day_int = random.randint(
-                max([0, (treatment.treatment_end_date["day_interval"] - 100)]),
-                treatment.treatment_end_date["day_interval"],
-            )
-            self.start_date = {"day_interval": day_int}
-            self.start_date["month_interval"] = days_to_months(
-                self.start_date["day_interval"]
-            )
-            day_int = random.randint(
-                self.start_date["day_interval"],
-                treatment.treatment_end_date["day_interval"],
-            )
-            self.end_date = {"day_interval": day_int}
-            self.end_date["month_interval"] = days_to_months(
-                self.end_date["day_interval"]
-            )
+            else:
+                self.end_date = None
+                self.end_date_missing_reason = "Not applicable"
 
     @factory.post_generation
     def add_radiopharmaceutical_treatment_type(self, create, extracted, **kwargs):
@@ -639,8 +700,6 @@ class RadiationFactory(factory.django.DjangoModelFactory):
     radiation_therapy_type = factory.Faker(
         "random_element", elements=PERM_VAL.THERAPY_TYPE
     )
-    radiation_therapy_fractions = factory.Faker("random_int", min=1, max=30)
-    radiation_therapy_dosage = factory.Faker("random_int", min=1, max=100)
     anatomical_site_irradiated = factory.Faker(
         "random_element", elements=PERM_VAL.RADIATION_ANATOMICAL_SITE
     )
@@ -655,6 +714,21 @@ class RadiationFactory(factory.django.DjangoModelFactory):
         "treatment_uuid.submitter_treatment_id"
     )
     treatment_uuid = factory.SubFactory(TreatmentFactory)
+    radiation_therapy_fractions = None
+    radiation_therapy_fractions_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
+    radiation_therapy_dosage = None
+    radiation_therapy_dosage_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
+
+
+    @factory.post_generation
+    def set_levels(self, create, extracted, **kwargs):
+        # set the levels for 90% of the generated fields
+        if random.randint(1,10) > 1:
+            self.radiation_therapy_fractions_missing_reason = None
+            self.radiation_therapy_fractions = random.randint(1,30)
+        if random.randint(1,10) > 1:
+            self.radiation_therapy_dosage_missing_reason = None
+            self.radiation_therapy_dosage = random.randint(1,100)
 
     @factory.post_generation
     def add_radiation_treatment_type(self, create, extracted, **kwargs):
@@ -699,9 +773,6 @@ class SurgeryFactory(factory.django.DjangoModelFactory):
     surgery_location = factory.Faker(
         "random_element", elements=PERM_VAL.SURGERY_LOCATION
     )
-    tumour_length = factory.Faker("random_int", min=1, max=10)
-    tumour_width = factory.Faker("random_int", min=1, max=10)
-    greatest_dimension_tumour = factory.Faker("random_int", min=1, max=10)
     tumour_focality = factory.Faker("random_element", elements=PERM_VAL.TUMOUR_FOCALITY)
     residual_tumour_classification = factory.Faker(
         "random_element", elements=PERM_VAL.TUMOUR_CLASSIFICATION
@@ -729,6 +800,27 @@ class SurgeryFactory(factory.django.DjangoModelFactory):
     )
     treatment_uuid = factory.SubFactory(TreatmentFactory)
 
+    tumour_length = None
+    tumour_length_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
+    tumour_width = None
+    tumour_width_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
+    greatest_dimension_tumour = None
+    greatest_dimension_tumour_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
+
+
+    @factory.post_generation
+    def set_levels(self, create, extracted, **kwargs):
+        # set the levels for 90% of the generated fields
+        if random.randint(1,10) > 1:
+            self.tumour_length_missing_reason = None
+            self.tumour_length = random.randint(1,10)
+        if random.randint(1,10) > 1:
+            self.tumour_width_missing_reason = None
+            self.tumour_width = random.randint(1,10)
+        if random.randint(1,10) > 1:
+            self.greatest_dimension_tumour_missing_reason = None
+            self.greatest_dimension_tumour = random.randint(1,10)
+
     @factory.post_generation
     def add_surgery_treatment_type(self, create, extracted, **kwargs):
         treatment = self.treatment_uuid
@@ -750,13 +842,13 @@ class FollowUpFactory(factory.django.DjangoModelFactory):
     # default values
     submitter_follow_up_id = factory.Sequence(lambda n: "FOLLOW_UP_%d" % n)
     date_of_followup = None
-    date_of_followup_missing_reason = None
+    date_of_followup_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
     disease_status_at_followup = factory.Faker(
         "random_element", elements=PERM_VAL.DISEASE_STATUS_FOLLOWUP
     )
     relapse_type = factory.Faker("random_element", elements=PERM_VAL.RELAPSE_TYPE)
     date_of_relapse = None
-    date_of_relapse_missing_reason = None
+    date_of_relapse_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
     method_of_progression_status = factory.Faker(
         "random_elements",
         elements=PERM_VAL.PROGRESSION_STATUS_METHOD,
@@ -780,6 +872,21 @@ class FollowUpFactory(factory.django.DjangoModelFactory):
     )
     treatment_uuid = factory.SubFactory(TreatmentFactory)
 
+
+    @factory.post_generation
+    def set_date(self, create, extracted, **kwargs):
+        if random.random() < 0.15:
+            self.date_of_followup = None
+        else:
+            self.date_of_followup = {"month_interval": 0, "day_interval": 0}
+            self.date_of_followup = None
+        if random.random() < 0.15:
+            self.date_of_relapse = None
+        else:
+            self.date_of_relapse = {"month_interval": 0, "day_interval": 0}
+            self.date_of_relapse_missing_reason = None
+
+
     @factory.post_generation
     def clean_nulls_method(self, create, extracted, **kwargs):
         if self.method_of_progression_status:
@@ -800,11 +907,7 @@ class BiomarkerFactory(factory.django.DjangoModelFactory):
             "day_interval": random.randint(0, 3000),
         }
     )
-    test_date_missing_reason = None
-    psa_level = factory.Faker("pyfloat", min_value=0, max_value=100)
-    ca125 = factory.Faker("pyfloat", min_value=0, max_value=100)
-    cea = factory.Faker("pyfloat", min_value=0, max_value=100)
-    ca19_9 = factory.Faker("pyfloat", min_value=0, max_value=100)
+    test_date_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
     er_status = factory.Faker("random_element", elements=PERM_VAL.ER_PR_HPV_STATUS)
     er_percent_positive = factory.Faker(
         "pyfloat", positive=True, left_digits=2, right_digits=1
@@ -833,6 +936,31 @@ class BiomarkerFactory(factory.django.DjangoModelFactory):
     submitter_donor_id = factory.SelfAttribute("donor_uuid.submitter_donor_id")
     donor_uuid = factory.SubFactory(DonorFactory)
 
+    psa_level = None
+    psa_level_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
+    ca125 = None
+    ca125_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
+    cea = None
+    cea_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
+    ca19_9 = None
+    ca19_9_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
+
+    @factory.post_generation
+    def set_levels(self, create, extracted, **kwargs):
+        # set the levels for 90% of the generated fields
+        if random.randint(1,10) > 1:
+            self.psa_level_missing_reason = None
+            self.psa_level = round(random.random() * 100, 2)
+        if random.randint(1,10) > 1:
+            self.ca125_missing_reason = None
+            self.ca125 = round(random.random() * 100, 2)
+        if random.randint(1,10) > 1:
+            self.cea_missing_reason = None
+            self.cea = round(random.random() * 100, 2)
+        if random.randint(1,10) > 1 :
+            self.ca19_9 = round(random.random() * 100, 2)
+            self.ca19_9_missing_reason = None
+
     @factory.post_generation
     def set_date(self, create, extracted, **kwargs):
         """Set dates after object generation to ensure consistency with death and birth dates of the donor.
@@ -840,34 +968,36 @@ class BiomarkerFactory(factory.django.DjangoModelFactory):
         followup or specimen.
         """
         donor = self.donor_uuid
-        if donor.date_of_death and donor.date_of_birth:
-            if donor.date_of_death["day_interval"] is None:
-                test_day_int = random.randint(
-                    donor.date_of_birth["day_interval"], donor.date_of_birth["day_interval"] + 500
-                )
+        if random.randint(1,10) > 1:
+            self.test_date_missing_reason = None
+            if donor.date_of_death and donor.date_of_birth:
+                if donor.date_of_death["day_interval"] is None:
+                    test_day_int = random.randint(
+                        donor.date_of_birth["day_interval"], donor.date_of_birth["day_interval"] + 500
+                    )
+                else:
+                    test_day_int = random.randint(
+                        donor.date_of_birth["day_interval"], donor.date_of_death["day_interval"]
+                    )
+                test_month_int = days_to_months(test_day_int)
+                self.test_date = {
+                    "day_interval": test_day_int,
+                    "month_interval": test_month_int,
+                }
+            elif donor.date_of_birth:
+                test_day_int = random.randint(donor.date_of_birth["day_interval"], 32850)
+                test_month_int = days_to_months(test_day_int)
+                self.test_date = {
+                    "day_interval": test_day_int,
+                    "month_interval": test_month_int,
+                }
             else:
-                test_day_int = random.randint(
-                    donor.date_of_birth["day_interval"], donor.date_of_death["day_interval"]
-                )
-            test_month_int = days_to_months(test_day_int)
-            self.test_date = {
-                "day_interval": test_day_int,
-                "month_interval": test_month_int,
-            }
-        elif donor.date_of_birth:
-            test_day_int = random.randint(donor.date_of_birth["day_interval"], 32850)
-            test_month_int = days_to_months(test_day_int)
-            self.test_date = {
-                "day_interval": test_day_int,
-                "month_interval": test_month_int,
-            }
-        else:
-            test_day_int = random.randint(7500, 32850)
-            test_month_int = days_to_months(test_day_int)
-            self.test_date = {
-                "day_interval": test_day_int,
-                "month_interval": test_month_int,
-            }
+                test_day_int = random.randint(7500, 32850)
+                test_month_int = days_to_months(test_day_int)
+                self.test_date = {
+                    "day_interval": test_day_int,
+                    "month_interval": test_month_int,
+                }
 
     # @factory.post_generation
     # def set_linkage(self, create, extracted, **kwargs):
@@ -895,17 +1025,59 @@ class ComorbidityFactory(factory.django.DjangoModelFactory):
     laterality_of_prior_malignancy = factory.Faker(
         "random_element", elements=PERM_VAL.MALIGNANCY_LATERALITY
     )
-    age_at_comorbidity_diagnosis = factory.Faker("pyint", min_value=20, max_value=80)
     comorbidity_type_code = "Not available"
     comorbidity_treatment_status = factory.Faker(
         "random_element", elements=PERM_VAL.UBOOLEAN_NOT_AVAILABLE
     )
     comorbidity_treatment = factory.Faker("word")
 
+    age_at_comorbidity_diagnosis = None
+    age_at_comorbidity_diagnosis_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
+
     # set foreign keys
     program_id = factory.SelfAttribute("donor_uuid.program_id")
     submitter_donor_id = factory.SelfAttribute("donor_uuid.submitter_donor_id")
     donor_uuid = factory.SubFactory(DonorFactory)
+
+
+    @factory.post_generation
+    def set_priors(self, create, extracted, **kwargs):
+        comorbidity = self
+        donor = self.donor_uuid
+        cancer_treatments = [
+            "Chemotherapy",
+            "Hormone therapy",
+            "Immunotherapy",
+            "Radiation",
+        ]
+
+        # 90% are not missing_reason
+        if random.randint(1,10) > 1:
+            self.age_at_comorbidity_diagnosis_missing_reason = None
+
+        if donor.date_of_birth:
+            age_at_diagnosis = math.floor(donor.date_of_birth["month_interval"] / -12)
+        if comorbidity.comorbidity_type_code != "Not available":
+            comorbidity.laterality_of_prior_malignancy = random.choice(
+                PERM_VAL.MALIGNANCY_LATERALITY
+            )
+            if donor.date_of_birth:
+                if comorbidity.age_at_comorbidity_diagnosis_missing_reason is None:
+                    comorbidity.age_at_comorbidity_diagnosis = random.randint(
+                        10, age_at_diagnosis
+                    )
+            comorbidity.prior_malignancy = "Yes"
+            comorbidity.comorbidity_treatment_status = random.choice(PERM_VAL.UBOOLEAN)
+            if comorbidity.comorbidity_treatment_status == "Yes":
+                comorbidity.comorbidity_treatment = random.choice(cancer_treatments)
+        elif comorbidity.comorbidity_type_code:
+            comorbidity.comorbidity_treatment_status = random.choice(PERM_VAL.UBOOLEAN)
+            if donor.date_of_birth:
+                if comorbidity.age_at_comorbidity_diagnosis_missing_reason is None:
+                    comorbidity.age_at_comorbidity_diagnosis = random.randint(
+                        10, age_at_diagnosis
+                    )
+        comorbidity.save()
 
 
 class ExposureFactory(factory.django.DjangoModelFactory):
@@ -931,3 +1103,39 @@ class ExposureFactory(factory.django.DjangoModelFactory):
     program_id = factory.SelfAttribute("donor_uuid.program_id")
     submitter_donor_id = factory.SelfAttribute("donor_uuid.submitter_donor_id")
     donor_uuid = factory.SubFactory(DonorFactory)
+
+    pack_years_smoked = None
+    pack_years_smoked_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
+
+
+    @factory.post_generation
+    def set_smoking_information(self, create, extracted, **kwargs):
+        if self.tobacco_smoking_status:
+            if self.tobacco_smoking_status not in [
+                "Not applicable",
+                "Not available",
+                "Lifelong non-smoker (<100 cigarettes smoked in lifetime)",
+            ]:
+                tobacco_types = list(PERM_VAL.TOBACCO_TYPE)
+                tobacco_types.remove("Not applicable")
+                self.tobacco_type = random.sample(
+                    tobacco_types, k=random.randint(1, 3)
+                )
+                if len(self.tobacco_type) > 1 and "Unknown" in self.tobacco_type:
+                    self.tobacco_type.remove("Unknown")
+                if (
+                    self.tobacco_smoking_status
+                    == "Current reformed smoker, duration not specified"
+                ):
+                    self.pack_years_smoked = None
+                else:
+                    # 90% not missing_reason
+                    if random.randint(1,10) > 1:
+                        self.pack_years_smoked_missing_reason = None
+                        self.pack_years_smoked = random.uniform(5.0, 70.0)
+            else:
+                self.pack_years_smoked = None
+                self.pack_years_smoked_missing_reason = None
+        else:
+            self.pack_years_smoked = None
+            self.pack_years_smoked_missing_reason = None
