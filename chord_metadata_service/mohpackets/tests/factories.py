@@ -1,6 +1,7 @@
 import random
 import uuid
 import math
+import re
 
 import factory
 
@@ -489,6 +490,8 @@ class SystemicTherapyFactory(factory.django.DjangoModelFactory):
         else:
             treatment = self.treatment_uuid
             if treatment.treatment_start_date and treatment.treatment_end_date:
+                self.start_date_missing_reason = None
+                self.end_date_missing_reason = None
                 self.start_date = {
                     "day_interval": random.randint(
                         treatment.treatment_start_date["day_interval"],
@@ -508,6 +511,8 @@ class SystemicTherapyFactory(factory.django.DjangoModelFactory):
                     self.end_date["day_interval"]
                 )
             elif treatment.treatment_start_date:
+                self.start_date_missing_reason = None
+                self.end_date_missing_reason = None
                 self.start_date = {
                     "day_interval": random.randint(
                         treatment.treatment_start_date["day_interval"],
@@ -527,6 +532,8 @@ class SystemicTherapyFactory(factory.django.DjangoModelFactory):
                     self.end_date["day_interval"]
                 )
             elif treatment.treatment_end_date:
+                self.start_date_missing_reason = None
+                self.end_date_missing_reason = None
                 day_int = random.randint(
                     max([0, (treatment.treatment_end_date["day_interval"] - 100)]),
                     treatment.treatment_end_date["day_interval"],
@@ -879,7 +886,7 @@ class FollowUpFactory(factory.django.DjangoModelFactory):
             self.date_of_followup = None
         else:
             self.date_of_followup = {"month_interval": 0, "day_interval": 0}
-            self.date_of_followup = None
+            self.date_of_followup_missing_reason = None
         if random.random() < 0.15:
             self.date_of_relapse = None
         else:
@@ -998,6 +1005,8 @@ class BiomarkerFactory(factory.django.DjangoModelFactory):
                     "day_interval": test_day_int,
                     "month_interval": test_month_int,
                 }
+        else:
+            self.test_date = None
 
     # @factory.post_generation
     # def set_linkage(self, create, extracted, **kwargs):
@@ -1057,7 +1066,10 @@ class ComorbidityFactory(factory.django.DjangoModelFactory):
 
         if donor.date_of_birth:
             age_at_diagnosis = math.floor(donor.date_of_birth["month_interval"] / -12)
-        if comorbidity.comorbidity_type_code != "Not available":
+        type_match = None
+        if comorbidity.comorbidity_type_code is not None:
+            type_match = re.match(r"^[A-Z][0-9]{2}(\.[0-9]{1,3}[A-Z]?)?$", comorbidity.comorbidity_type_code)
+        if type_match is not None:
             comorbidity.laterality_of_prior_malignancy = random.choice(
                 PERM_VAL.MALIGNANCY_LATERALITY
             )
@@ -1077,12 +1089,12 @@ class ComorbidityFactory(factory.django.DjangoModelFactory):
                     comorbidity.age_at_comorbidity_diagnosis = random.randint(
                         10, age_at_diagnosis
                     )
-        comorbidity.save()
 
 
 class ExposureFactory(factory.django.DjangoModelFactory):
     class Meta:
         model = Exposure
+        exclude = ("tobacco_types")
 
     # default values
     uuid = factory.LazyFunction(uuid.uuid4)

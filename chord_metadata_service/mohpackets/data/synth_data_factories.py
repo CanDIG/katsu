@@ -95,6 +95,10 @@ class AllSynthDonorFactory(DonorFactory):
     is_deceased_bool = False
     gender = factory.Faker("random_element", elements=SYNTH_VAL.ALL_GENDER)
     sex_at_birth = factory.Faker("random_element", elements=SYNTH_VAL.ALL_SEX_AT_BIRTH)
+    date_of_birth = factory.LazyFunction(lambda: {
+        "day_interval": random.randint(-21900, -12775),
+    })
+    date_of_birth_missing_reason = None
 
     @factory.post_generation
     def set_sex_at_birth(self, create, extracted, **kwargs):
@@ -769,12 +773,12 @@ class NullSynthRadiopharmaceuticalTherapyFactory(RadiopharmaceuticalTherapyFacto
 
     @factory.post_generation
     def set_levels(self, create, extracted, **kwargs):
-        cumulative_drug_dose = None
+        self.cumulative_drug_dose = None
         # cumulative_drug_dose_missing_reason is Required
-        mass_value = None
-        mass_value_missing_reason = None
-        number_of_cycles = None
-        number_of_cycles_missing_reason = None
+        self.mass_value = None
+        self.mass_value_missing_reason = None
+        self.number_of_cycles = None
+        self.number_of_cycles_missing_reason = None
 
 
 class AllSynthRadiopharmaceuticalTherapyFactory(SynthRadiopharmaceuticalTherapyFactory):
