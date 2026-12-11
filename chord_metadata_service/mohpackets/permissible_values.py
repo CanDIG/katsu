@@ -1493,7 +1493,6 @@ TOBACCO_TYPE = [
     "Cigar",
     "Cigarettes",
     "Electronic cigarettes",
-    "Not applicable",
     "Pipe",
     "Roll-ups",
     "Snuff",
