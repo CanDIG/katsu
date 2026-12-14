@@ -69,6 +69,7 @@ from chord_metadata_service.mohpackets.schemas.model import (
 )
 from chord_metadata_service.mohpackets.schemas.nested_data import (
     DonorWithClinicalDataSchema,
+    ProgramWithClinicalDataSchema
 )
 
 """
@@ -105,6 +106,21 @@ def require_donor_by_program(func):
 
     return wrapper
 
+@router.get(
+    "/program_with_clinical_data/program/{program_id}",
+    response={200: ProgramWithClinicalDataSchema, 404: Dict[str, str]},
+)
+def get_program_with_clinical_data(request, program_id: str):
+    """
+    Retrieves a single donor along with all related clinical data, organized in a nested JSON format.
+    """
+    q = (
+        Q(program_id__in=request.read_datasets)
+        & Q(program_id=program_id)
+    )
+    queryset = Program.objects.filter(q)
+
+    return queryset
 
 ##########################################
 #                                        #

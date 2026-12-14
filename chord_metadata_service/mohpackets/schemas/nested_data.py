@@ -3,6 +3,7 @@ from typing import List
 from ninja import Field
 
 from chord_metadata_service.mohpackets.schemas.base import (
+    BaseProgramSchema,
     BaseBiomarkerSchema,
     BaseComorbiditySchema,
     BaseDonorSchema,
@@ -102,3 +103,10 @@ class DonorWithClinicalDataSchema(BaseDonorSchema):
     biomarkers: List[NestedBiomarkerSchema] = Field(None, alias="biomarker_set")
     exposures: List[NestedExposureSchema] = Field(None, alias="exposure_set")
     comorbidities: List[NestedComorbiditySchema] = Field(None, alias="comorbidity_set")
+
+
+class ProgramWithClinicalDataSchema(BaseProgramSchema):
+    program_id: str = Field(..., alias="program_id_id")
+    donors: List[DonorWithClinicalDataSchema] = Field(
+        None, alias="donorwithclinicaldata_set"
+    )
