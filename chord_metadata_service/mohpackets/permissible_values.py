@@ -40,6 +40,9 @@ TOPOGRAPHY_REGEX = r"^[C][0-9]{2}(\.[0-9]{1})?$|^Not available$|^Currently incom
 # Examples: E10, C50.1, I11, M06
 COMORBIDITY_REGEX = r"^[A-Z][0-9]{2}(\.[0-9]{1,3}[A-Z]?)?$|^Not available$|^Currently incomplete$"
 
+# URL format
+URL_REGEX = r"^(https:|http:|www\.)\S*"
+
 
 ###
 # Program

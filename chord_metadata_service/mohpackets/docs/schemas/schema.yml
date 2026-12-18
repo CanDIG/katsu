@@ -3489,7 +3489,8 @@ components:
       properties:
         collaborators:
           anyOf:
-          - items: {}
+          - items:
+              type: string
             type: array
           - type: 'null'
           title: Collaborators
@@ -3498,11 +3499,10 @@ components:
           - $ref: '#/components/schemas/ContextEnum'
           - type: 'null'
         funding_sources:
-          anyOf:
-          - items: {}
-            type: array
-          - type: 'null'
+          items:
+            type: string
           title: Funding Sources
+          type: array
         keywords:
           anyOf:
           - items: {}
@@ -3510,11 +3510,10 @@ components:
           - type: 'null'
           title: Keywords
         lead_organizations:
-          anyOf:
-          - items: {}
-            type: array
-          - type: 'null'
+          items:
+            type: string
           title: Lead Organizations
+          type: array
         pancan_cohort:
           anyOf:
           - $ref: '#/components/schemas/PancanCohortEnum'
@@ -3531,11 +3530,10 @@ components:
           - type: 'null'
           title: Participant Criteria
         principal_investigators:
-          anyOf:
-          - items: {}
-            type: array
-          - type: 'null'
+          items:
+            type: string
           title: Principal Investigators
+          type: array
         program_description:
           anyOf:
           - type: string
@@ -3550,12 +3548,16 @@ components:
         program_url:
           anyOf:
           - maxLength: 255
+            pattern: ^(https:|http:|www\.)\S*
             type: string
           - type: 'null'
           title: Program Url
         publication_links:
           anyOf:
-          - items: {}
+          - items:
+              maxLength: 255
+              pattern: ^(https:|http:|www\.)\S*
+              type: string
             type: array
           - type: 'null'
           title: Publication Links

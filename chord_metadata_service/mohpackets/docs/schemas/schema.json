@@ -8611,33 +8611,25 @@
                         "title": "Participant Criteria"
                     },
                     "principal_investigators": {
-                        "anyOf": [
-                            {
-                                "items": {},
-                                "type": "array"
-                            },
-                            {
-                                "type": "null"
-                            }
-                        ],
-                        "title": "Principal Investigators"
+                        "items": {
+                            "type": "string"
+                        },
+                        "title": "Principal Investigators",
+                        "type": "array"
                     },
                     "lead_organizations": {
-                        "anyOf": [
-                            {
-                                "items": {},
-                                "type": "array"
-                            },
-                            {
-                                "type": "null"
-                            }
-                        ],
-                        "title": "Lead Organizations"
+                        "items": {
+                            "type": "string"
+                        },
+                        "title": "Lead Organizations",
+                        "type": "array"
                     },
                     "collaborators": {
                         "anyOf": [
                             {
-                                "items": {},
+                                "items": {
+                                    "type": "string"
+                                },
                                 "type": "array"
                             },
                             {
@@ -8647,21 +8639,20 @@
                         "title": "Collaborators"
                     },
                     "funding_sources": {
-                        "anyOf": [
-                            {
-                                "items": {},
-                                "type": "array"
-                            },
-                            {
-                                "type": "null"
-                            }
-                        ],
-                        "title": "Funding Sources"
+                        "items": {
+                            "type": "string"
+                        },
+                        "title": "Funding Sources",
+                        "type": "array"
                     },
                     "publication_links": {
                         "anyOf": [
                             {
-                                "items": {},
+                                "items": {
+                                    "maxLength": 255,
+                                    "pattern": "^(https:|http:|www\\.)\\S*",
+                                    "type": "string"
+                                },
                                 "type": "array"
                             },
                             {
@@ -8674,6 +8665,7 @@
                         "anyOf": [
                             {
                                 "maxLength": 255,
+                                "pattern": "^(https:|http:|www\\.)\\S*",
                                 "type": "string"
                             },
                             {
