@@ -8842,10 +8842,6 @@
                             }
                         ]
                     },
-                    "program_id": {
-                        "title": "Program Id",
-                        "type": "string"
-                    },
                     "primary_diagnoses": {
                         "items": {
                             "$ref": "#/components/schemas/NestedPrimaryDiagnosisSchema"
@@ -8883,8 +8879,7 @@
                     }
                 },
                 "required": [
-                    "submitter_donor_id",
-                    "program_id"
+                    "submitter_donor_id"
                 ],
                 "title": "DonorWithClinicalDataSchema",
                 "type": "object"

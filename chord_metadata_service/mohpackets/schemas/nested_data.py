@@ -95,7 +95,6 @@ class NestedPrimaryDiagnosisSchema(BasePrimaryDiagnosisSchema):
 
 
 class DonorWithClinicalDataSchema(BaseDonorSchema):
-    program_id: str = Field(..., alias="program_id_id")
     primary_diagnoses: List[NestedPrimaryDiagnosisSchema] = Field(
         None, alias="primarydiagnosis_set"
     )
