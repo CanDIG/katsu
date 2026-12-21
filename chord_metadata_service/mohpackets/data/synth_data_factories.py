@@ -115,7 +115,6 @@ class SynthPrimaryDiagnosisFactory(PrimaryDiagnosisFactory):
     submitter_primary_diagnosis_id = factory.Sequence(
         lambda n: f"DIAG_{str(n).zfill(4)}"
     )
-    cancer_type_code = factory.Faker("random_element", elements=SYNTH_VAL.CANCER_CODES_NOT_AVAILABLE)
     basis_of_diagnosis = factory.Faker(
         "random_element", elements=SYNTH_VAL.BASIS_OF_DIAGNOSIS
     )
@@ -141,6 +140,11 @@ class SynthPrimaryDiagnosisFactory(PrimaryDiagnosisFactory):
         "random_element", elements=SYNTH_VAL.STAGE_GROUP
     )
     primary_site = factory.Iterator(SYNTH_VAL.PRIMARY_SITE)
+
+    @factory.post_generation
+    def set_status(self, create, extracted, **kwargs):
+        if random.random() > 0.15:
+            self.cancer_type_code = random.choice(SYNTH_VAL.CANCER_CODES)
 
     @factory.post_generation
     def consistent_stages(self, create, extracted, **kwargs):
@@ -314,9 +318,6 @@ class SynthSpecimenFactory(SpecimenFactory):
     )
     percent_tumour_cells_measurement_method = factory.Faker(
         "random_element", elements=SYNTH_VAL.CELLS_MEASURE_METHOD
-    )
-    specimen_tissue_source = factory.Faker(
-        "random_element", elements=SYNTH_VAL.SPECIMEN_TISSUE_SOURCE
     )
     tumour_normal_designation = factory.Iterator(SYNTH_VAL.TUMOUR_DESIGNATION)
     specimen_type = factory.Faker("random_element", elements=SYNTH_VAL.SPECIMEN_TYPE)
@@ -1169,7 +1170,7 @@ class AllSynthBiomarkerFactory(SynthBiomarkerFactory):
 
 
 class SynthComorbidityFactory(ComorbidityFactory):
-    prior_malignancy = factory.Faker("random_element", elements=SYNTH_VAL.UBOOLEAN)
+    prior_malignancy = factory.Faker("random_element", elements=SYNTH_VAL.UBOOLEAN_NOT_AVAILABLE)
     laterality_of_prior_malignancy = None
     comorbidity_type_code = factory.Faker(
         "random_element", elements=SYNTH_VAL.ALL_CODES
