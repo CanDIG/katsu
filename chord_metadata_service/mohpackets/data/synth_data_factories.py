@@ -355,6 +355,10 @@ class NullSynthSpecimenFactory(SpecimenFactory):
     specimen_type = None
 
     @factory.post_generation
+    def set_status(self, create, extracted, **kwargs):
+        self.specimen_tissue_source = None
+
+    @factory.post_generation
     def set_date(self, create, extracted, **kwargs):
         self.specimen_collection_date = None
 
