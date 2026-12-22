@@ -125,6 +125,12 @@ BaseProgramSchema = create_schema(
         ("status", Optional[StatusEnum], None),
         ("context", Optional[ContextEnum], None),
         ("pancan_cohort", Optional[PancanCohortEnum], None),
+        ("principal_investigators", List[str], None),
+        ("lead_organizations", List[str], None),
+        ("collaborators", Optional[List[str]], None),
+        ("funding_sources", List[str], None),
+        ("publication_links", Optional[List[Annotated[str, Field(pattern=URL_REGEX, max_length=255)]]], None),
+        ("program_url", Optional[str], Field(None, max_length=255, pattern=URL_REGEX)),
     ],
 )
 
