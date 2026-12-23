@@ -110,6 +110,8 @@ ALL_HER2_STATUS = [x for x in PERM_VAL.HER2_STATUS if x != "Not available"]
 UBOOLEAN = add_nulls(PERM_VAL.UBOOLEAN)
 ALL_UBOOLEAN = [x for x in PERM_VAL.UBOOLEAN if x != "Not available"]
 
+UBOOLEAN_NOT_AVAILABLE = add_nulls(PERM_VAL.UBOOLEAN_NOT_AVAILABLE)
+
 MALIGNANCY_LATERALITY = add_nulls(PERM_VAL.MALIGNANCY_LATERALITY)
 ALL_MALIGNANCY_LATERALITY = [x for x in PERM_VAL.MALIGNANCY_LATERALITY if x != "Not available"]
 
@@ -131,8 +133,7 @@ PRIMARY_SITE = ["Breast",
 # ICD disease codes, not all are correct but will match regex in model
 c_codes = ['C' + str(x).rjust(2, '0') for x in list(range(0, 97))]
 d_codes = ['D' + str(x).rjust(2, '0') for x in list(range(0, 9)) + list(range(37, 48))]
-CANCER_CODES = c_codes + d_codes + [None]
-CANCER_CODES.extend([None] * math.floor(len(CANCER_CODES) * .2))
+CANCER_CODES = c_codes + d_codes
 # some codes from diseases of the circulatory system, diseases of the blood
 NON_CANCER_CODES = ['D' + str(x) for x in list(range(50, 89)) + list(range(37, 48))] + \
                    ['I' + str(x).rjust(2, '0') for x in list(range(0, 99))]

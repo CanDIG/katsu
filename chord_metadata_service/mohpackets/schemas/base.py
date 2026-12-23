@@ -24,6 +24,7 @@ from chord_metadata_service.mohpackets.permissible_values import (
     ID_REGEX,
     MORPHOLOGY_REGEX,
     TOPOGRAPHY_REGEX,
+    URL_REGEX,
     BasisOfDiagnosisEnum,
     CauseOfDeathEnum,
     CellsMeasureMethodEnum,
@@ -124,6 +125,12 @@ BaseProgramSchema = create_schema(
         ("status", Optional[StatusEnum], None),
         ("context", Optional[ContextEnum], None),
         ("pancan_cohort", Optional[PancanCohortEnum], None),
+        ("principal_investigators", List[str], None),
+        ("lead_organizations", List[str], None),
+        ("collaborators", Optional[List[str]], None),
+        ("funding_sources", List[str], None),
+        ("publication_links", Optional[List[Annotated[str, Field(pattern=URL_REGEX, max_length=255)]]], None),
+        ("program_url", Optional[str], Field(None, max_length=255, pattern=URL_REGEX)),
     ],
 )
 
@@ -138,6 +145,12 @@ ProgramUpdateSchema = create_schema(
         ("status", Optional[StatusEnum], None),
         ("context", Optional[ContextEnum], None),
         ("pancan_cohort", Optional[PancanCohortEnum], None),
+        ("principal_investigators", List[str], None),
+        ("lead_organizations", List[str], None),
+        ("collaborators", Optional[List[str]], None),
+        ("funding_sources", List[str], None),
+        ("publication_links", Optional[List[Annotated[str, Field(pattern=URL_REGEX, max_length=255)]]], None),
+        ("program_url", Optional[str], Field(None, max_length=255, pattern=URL_REGEX)),
     ],
 )
 

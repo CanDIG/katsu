@@ -998,6 +998,58 @@
                 ]
             }
         },
+        "/v3/authorized/program_with_clinical_data/program/{program_id}": {
+            "get": {
+                "operationId": "chord_metadata_service_mohpackets_apis_authorized_get_program_with_clinical_data",
+                "summary": "Get Program With Clinical Data",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "program_id",
+                        "schema": {
+                            "title": "Program Id",
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProgramWithClinicalDataSchema"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "additionalProperties": {
+                                        "type": "string"
+                                    },
+                                    "title": "Response",
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "Retrieves a single donor along with all related clinical data, organized in a nested JSON format.",
+                "tags": [
+                    "authorized"
+                ],
+                "security": [
+                    {
+                        "GetAuth": []
+                    }
+                ]
+            }
+        },
         "/v3/authorized/donor_with_clinical_data/program/{program_id}/donor/{donor_id}": {
             "get": {
                 "operationId": "chord_metadata_service_mohpackets_apis_authorized_get_donor_with_clinical_data",
@@ -5821,12 +5873,12 @@
                     "Cigar",
                     "Cigarettes",
                     "Electronic cigarettes",
-                    "Not applicable",
                     "Pipe",
                     "Roll-ups",
                     "Snuff",
                     "Waterpipe",
-                    "Not available"
+                    "Not available",
+                    "Not applicable"
                 ],
                 "title": "TobaccoTypeEnum",
                 "type": "string"
@@ -8559,33 +8611,25 @@
                         "title": "Participant Criteria"
                     },
                     "principal_investigators": {
-                        "anyOf": [
-                            {
-                                "items": {},
-                                "type": "array"
-                            },
-                            {
-                                "type": "null"
-                            }
-                        ],
-                        "title": "Principal Investigators"
+                        "items": {
+                            "type": "string"
+                        },
+                        "title": "Principal Investigators",
+                        "type": "array"
                     },
                     "lead_organizations": {
-                        "anyOf": [
-                            {
-                                "items": {},
-                                "type": "array"
-                            },
-                            {
-                                "type": "null"
-                            }
-                        ],
-                        "title": "Lead Organizations"
+                        "items": {
+                            "type": "string"
+                        },
+                        "title": "Lead Organizations",
+                        "type": "array"
                     },
                     "collaborators": {
                         "anyOf": [
                             {
-                                "items": {},
+                                "items": {
+                                    "type": "string"
+                                },
                                 "type": "array"
                             },
                             {
@@ -8595,21 +8639,20 @@
                         "title": "Collaborators"
                     },
                     "funding_sources": {
-                        "anyOf": [
-                            {
-                                "items": {},
-                                "type": "array"
-                            },
-                            {
-                                "type": "null"
-                            }
-                        ],
-                        "title": "Funding Sources"
+                        "items": {
+                            "type": "string"
+                        },
+                        "title": "Funding Sources",
+                        "type": "array"
                     },
                     "publication_links": {
                         "anyOf": [
                             {
-                                "items": {},
+                                "items": {
+                                    "maxLength": 255,
+                                    "pattern": "^(https:|http:|www\\.)\\S*",
+                                    "type": "string"
+                                },
                                 "type": "array"
                             },
                             {
@@ -8622,6 +8665,7 @@
                         "anyOf": [
                             {
                                 "maxLength": 255,
+                                "pattern": "^(https:|http:|www\\.)\\S*",
                                 "type": "string"
                             },
                             {
@@ -8798,10 +8842,6 @@
                             }
                         ]
                     },
-                    "program_id": {
-                        "title": "Program Id",
-                        "type": "string"
-                    },
                     "primary_diagnoses": {
                         "items": {
                             "$ref": "#/components/schemas/NestedPrimaryDiagnosisSchema"
@@ -8839,8 +8879,7 @@
                     }
                 },
                 "required": [
-                    "submitter_donor_id",
-                    "program_id"
+                    "submitter_donor_id"
                 ],
                 "title": "DonorWithClinicalDataSchema",
                 "type": "object"
@@ -10578,6 +10617,207 @@
                     "submitter_treatment_id"
                 ],
                 "title": "NestedTreatmentSchema",
+                "type": "object"
+            },
+            "ProgramWithClinicalDataSchema": {
+                "properties": {
+                    "program_id": {
+                        "title": "Program Id",
+                        "type": "string"
+                    },
+                    "metadata": {
+                        "anyOf": [
+                            {
+                                "type": "object"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Metadata"
+                    },
+                    "program_description": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Program Description"
+                    },
+                    "program_name": {
+                        "anyOf": [
+                            {
+                                "maxLength": 255,
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Program Name"
+                    },
+                    "keywords": {
+                        "anyOf": [
+                            {
+                                "items": {},
+                                "type": "array"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Keywords"
+                    },
+                    "status": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/StatusEnum"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "context": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/ContextEnum"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "participant_criteria": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Participant Criteria"
+                    },
+                    "principal_investigators": {
+                        "anyOf": [
+                            {
+                                "items": {},
+                                "type": "array"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Principal Investigators"
+                    },
+                    "lead_organizations": {
+                        "anyOf": [
+                            {
+                                "items": {},
+                                "type": "array"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Lead Organizations"
+                    },
+                    "collaborators": {
+                        "anyOf": [
+                            {
+                                "items": {},
+                                "type": "array"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Collaborators"
+                    },
+                    "funding_sources": {
+                        "anyOf": [
+                            {
+                                "items": {},
+                                "type": "array"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Funding Sources"
+                    },
+                    "publication_links": {
+                        "anyOf": [
+                            {
+                                "items": {},
+                                "type": "array"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Publication Links"
+                    },
+                    "program_url": {
+                        "anyOf": [
+                            {
+                                "maxLength": 255,
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Program Url"
+                    },
+                    "pancan_cohort": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/PancanCohortEnum"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "pancan_id": {
+                        "anyOf": [
+                            {
+                                "maxLength": 255,
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Pancan Id"
+                    },
+                    "created": {
+                        "format": "date-time",
+                        "title": "Created",
+                        "type": "string"
+                    },
+                    "updated": {
+                        "format": "date-time",
+                        "title": "Updated",
+                        "type": "string"
+                    },
+                    "donors": {
+                        "items": {
+                            "$ref": "#/components/schemas/DonorWithClinicalDataSchema"
+                        },
+                        "title": "Donors",
+                        "type": "array"
+                    }
+                },
+                "required": [
+                    "program_id"
+                ],
+                "title": "ProgramWithClinicalDataSchema",
                 "type": "object"
             },
             "Input": {

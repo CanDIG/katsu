@@ -189,7 +189,7 @@ class PrimaryDiagnosisFactory(factory.django.DjangoModelFactory):
     submitter_primary_diagnosis_id = factory.Sequence(lambda n: "DIAG_%d" % n)
     date_of_diagnosis = None
     date_of_diagnosis_missing_reason = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
-    cancer_type_code = "Currently incomplete"
+    cancer_type_code = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
     basis_of_diagnosis = factory.Faker(
         "random_element", elements=PERM_VAL.BASIS_OF_DIAGNOSIS
     )
@@ -290,9 +290,8 @@ class SpecimenFactory(factory.django.DjangoModelFactory):
     percent_tumour_cells_measurement_method = factory.Faker(
         "random_element", elements=PERM_VAL.CELLS_MEASURE_METHOD
     )
-    specimen_tissue_source = factory.Faker(
-        "random_element", elements=PERM_VAL.SPECIMEN_TISSUE_SOURCE
-    )
+    specimen_tissue_source = factory.Faker("random_element", elements=PERM_VAL.MISSING_REASON)
+
     tumour_normal_designation = factory.Iterator(PERM_VAL.TUMOUR_DESIGNATION)
     specimen_type = factory.Faker("random_element", elements=PERM_VAL.SPECIMEN_TYPE)
 
@@ -307,6 +306,11 @@ class SpecimenFactory(factory.django.DjangoModelFactory):
     )
     primary_diagnosis_uuid = factory.SubFactory(PrimaryDiagnosisFactory)
     submitter_treatment_id = None
+
+    @factory.post_generation
+    def set_status(self, create, extracted, **kwargs):
+        if random.random() > 0.15:
+            self.specimen_tissue_source = random.choice(PERM_VAL.SPECIMEN_TISSUE_SOURCE)
 
     @factory.post_generation
     def set_date(self, create, extracted, **kwargs):
@@ -408,17 +412,20 @@ class TreatmentFactory(factory.django.DjangoModelFactory):
         if random.random() < 0.15:
             self.treatment_end_date = None
         else:
-            if self.treatment_start_date:
-                min_start = self.treatment_start_date["day_interval"] + 30
+            if self.status_of_treatment != "Treatment ongoing":
+                if self.treatment_start_date:
+                    min_start = self.treatment_start_date["day_interval"] + 30
+                else:
+                    min_start = 5
+                min_end = min_start + 365
+                day_int = random.randint(min_start, min_end)
+                self.treatment_end_date = {
+                    "day_interval": day_int,
+                    "month_interval": days_to_months(day_int),
+                }
+                self.treatment_end_date_missing_reason = None
             else:
-                min_start = 5
-            min_end = min_start + 365
-            day_int = random.randint(min_start, min_end)
-            self.treatment_end_date = {
-                "day_interval": day_int,
-                "month_interval": days_to_months(day_int),
-            }
-            self.treatment_end_date_missing_reason = None
+                self.treatment_end_date_missing_reason = "Not applicable"
 
     @factory.post_generation
     def correct_treatment_type(self, create, extracted, **kwargs):
